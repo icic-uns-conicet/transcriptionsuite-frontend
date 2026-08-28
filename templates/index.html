@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Transcripción de audio</title>
+
+    <link
+        rel="stylesheet"
+        href="{{ url_for('static', filename='style.css') }}"
+    >
+
+</head>
+
+<body>
+
+<div class="container">
+
+    <header>
+
+        <h1>Transcripción de audio</h1>
+
+        <p>
+            TranscriptionSuite
+        </p>
+
+    </header>
+
+
+    <section class="card">
+
+        <form id="transcriptionForm">
+
+            <div class="form-group">
+
+                <label for="file">
+                    Archivo de audio/video
+                </label>
+
+                <input
+                    type="file"
+                    id="file"
+                    name="file"
+                    accept="
+                        audio/*,
+                        video/mp4,
+                        video/webm,
+                        video/quicktime,
+                        video/x-matroska
+                    "
+                    required
+                >
+
+                <div
+                    id="fileInfo"
+                    class="file-info"
+                ></div>
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label for="language">
+                    Idioma
+                </label>
+
+                <select
+                    id="language"
+                    name="language"
+                >
+
+                    <option value="">
+                        Automático
+                    </option>
+
+                    <option value="es">
+                        Español
+                    </option>
+
+                    <option value="en">
+                        Inglés
+                    </option>
+
+                    <option value="pt">
+                        Portugués
+                    </option>
+
+                    <option value="fr">
+                        Francés
+                    </option>
+
+                    <option value="de">
+                        Alemán
+                    </option>
+
+                    <option value="it">
+                        Italiano
+                    </option>
+
+                </select>
+
+            </div>
+
+
+            <div class="checkbox-group">
+
+                <label>
+
+                    <input
+                        type="checkbox"
+                        id="diarization"
+                    >
+
+                    Identificar hablantes
+                    (diarización)
+
+                </label>
+
+
+                <label>
+
+                    <input
+                        type="checkbox"
+                        id="wordTimestamps"
+                    >
+
+                    Marcas de tiempo por palabra
+
+                </label>
+
+            </div>
+
+
+            <button
+                type="submit"
+                id="startButton"
+            >
+                Iniciar transcripción
+            </button>
+
+        </form>
+
+    </section>
+
+
+    <section
+        id="progressSection"
+        class="card hidden"
+    >
+
+        <h2>Procesamiento</h2>
+
+        <div
+            id="statusText"
+            class="status"
+        >
+            Preparando...
+        </div>
+
+        <div class="progress-container">
+
+            <div
+                id="progressBar"
+                class="progress-bar"
+            ></div>
+
+        </div>
+
+        <div
+            id="jobInfo"
+            class="job-info"
+        ></div>
+
+    </section>
+
+
+    <section
+        id="resultSection"
+        class="card hidden"
+    >
+
+        <div class="result-header">
+
+            <h2>Transcripción</h2>
+
+            <div class="export-buttons">
+
+                <button
+                    type="button"
+                    onclick="downloadResult('txt')"
+                >
+                    TXT
+                </button>
+
+                <button
+                    type="button"
+                    onclick="downloadResult('srt')"
+                >
+                    SRT
+                </button>
+
+                <button
+                    type="button"
+                    onclick="downloadResult('vtt')"
+                >
+                    VTT
+                </button>
+
+            </div>
+
+        </div>
+
+
+        <textarea
+            id="transcriptionText"
+            spellcheck="false"
+        ></textarea>
+
+    </section>
+
+
+    <section
+        id="errorSection"
+        class="card error-card hidden"
+    >
+
+        <h2>Error</h2>
+
+        <div id="errorText"></div>
+
+    </section>
+
+
+    <footer>
+
+        <span>
+            TranscriptionSuite Web Interface
+        </span>
+
+    </footer>
+
+</div>
+
+
+<script
+    src="{{ url_for('static', filename='app.js') }}"
+></script>
+
+</body>
+
+</html>
