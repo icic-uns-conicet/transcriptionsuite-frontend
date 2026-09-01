@@ -10,38 +10,493 @@
         content="width=device-width, initial-scale=1.0"
     >
 
-    <title>Transcripción de audio</title>
+    <title>
+        Transcripción
+    </title>
 
-    <link
-        rel="stylesheet"
-        href="{{ url_for('static', filename='style.css') }}"
-    >
+    <style>
+
+        * {
+            box-sizing: border-box;
+        }
+
+
+        body {
+            margin: 0;
+            padding: 0;
+
+            font-family:
+                -apple-system,
+                BlinkMacSystemFont,
+                "Segoe UI",
+                Roboto,
+                Helvetica,
+                Arial,
+                sans-serif;
+
+            background: #f5f7fa;
+            color: #202124;
+        }
+
+
+        .container {
+            width: min(
+                1100px,
+                calc(100% - 40px)
+            );
+
+            margin: 40px auto;
+        }
+
+
+        .header {
+            margin-bottom: 30px;
+        }
+
+
+        .header h1 {
+            margin: 0 0 8px 0;
+            font-size: 32px;
+        }
+
+
+        .header p {
+            margin: 0;
+            color: #5f6368;
+        }
+
+
+        .card {
+            background: white;
+
+            border-radius: 12px;
+
+            padding: 28px;
+
+            margin-bottom: 24px;
+
+            box-shadow:
+                0 2px 8px
+                rgba(0, 0, 0, 0.08);
+        }
+
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+
+        label {
+            display: block;
+
+            margin-bottom: 7px;
+
+            font-weight: 600;
+        }
+
+
+        input[type="file"],
+        select,
+        input[type="number"] {
+
+            width: 100%;
+
+            padding: 10px 12px;
+
+            border: 1px solid #dadce0;
+
+            border-radius: 6px;
+
+            background: white;
+
+            font-size: 15px;
+        }
+
+
+        input[type="file"] {
+            padding: 8px;
+        }
+
+
+        select:disabled,
+        input:disabled {
+            background: #f1f3f4;
+            color: #80868b;
+        }
+
+
+        .checkbox-row {
+
+            display: flex;
+
+            align-items: center;
+
+            gap: 10px;
+
+            margin-bottom: 12px;
+        }
+
+
+        .checkbox-row input {
+            width: auto;
+        }
+
+
+        .checkbox-row label {
+            margin: 0;
+            font-weight: 500;
+        }
+
+
+        .help {
+
+            font-size: 13px;
+
+            color: #5f6368;
+
+            margin-top: 5px;
+        }
+
+
+        .file-info {
+
+            margin-top: 8px;
+
+            font-size: 14px;
+
+            color: #5f6368;
+        }
+
+
+        .button {
+
+            border: 0;
+
+            border-radius: 7px;
+
+            padding: 11px 20px;
+
+            font-size: 15px;
+
+            font-weight: 600;
+
+            cursor: pointer;
+
+            background: #1a73e8;
+
+            color: white;
+        }
+
+
+        .button:hover {
+            background: #1765cc;
+        }
+
+
+        .button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+
+        .button.secondary {
+
+            background: #5f6368;
+        }
+
+
+        .button.secondary:hover {
+            background: #4b4f52;
+        }
+
+
+        .options-grid {
+
+            display: grid;
+
+            grid-template-columns:
+                repeat(
+                    2,
+                    minmax(0, 1fr)
+                );
+
+            gap: 20px;
+        }
+
+
+        .hidden {
+            display: none !important;
+        }
+
+
+        .progress-container {
+
+            width: 100%;
+
+            height: 12px;
+
+            background: #e8eaed;
+
+            border-radius: 8px;
+
+            overflow: hidden;
+
+            margin: 15px 0;
+        }
+
+
+        .progress-bar {
+
+            width: 0%;
+
+            height: 100%;
+
+            background: #1a73e8;
+
+            transition:
+                width 0.4s ease;
+        }
+
+
+        .status {
+
+            font-weight: 600;
+        }
+
+
+        .job-info {
+
+            margin-top: 8px;
+
+            font-family:
+                monospace;
+
+            font-size: 12px;
+
+            color: #5f6368;
+        }
+
+
+        .error {
+
+            padding: 15px;
+
+            background: #fce8e6;
+
+            border: 1px solid #f5c2c0;
+
+            color: #c5221f;
+
+            border-radius: 7px;
+
+            white-space: pre-wrap;
+        }
+
+
+        textarea {
+
+            width: 100%;
+
+            min-height: 400px;
+
+            resize: vertical;
+
+            padding: 15px;
+
+            border: 1px solid #dadce0;
+
+            border-radius: 7px;
+
+            font-family:
+                "Segoe UI",
+                sans-serif;
+
+            font-size: 15px;
+
+            line-height: 1.6;
+        }
+
+
+        .speaker-info {
+
+            margin-bottom: 20px;
+
+            padding: 15px;
+
+            background: #f8f9fa;
+
+            border-radius: 8px;
+
+            border: 1px solid #dadce0;
+        }
+
+
+        .speaker-list {
+
+            display: flex;
+
+            flex-wrap: wrap;
+
+            gap: 8px;
+
+            margin-top: 10px;
+        }
+
+
+        .speaker-badge {
+
+            display: inline-block;
+
+            padding: 5px 10px;
+
+            border-radius: 15px;
+
+            background: #e8f0fe;
+
+            color: #174ea6;
+
+            font-size: 13px;
+
+            font-weight: 600;
+        }
+
+
+        .segments {
+
+            margin-top: 25px;
+        }
+
+
+        .segments h3 {
+            margin-bottom: 12px;
+        }
+
+
+        .transcript-segment {
+
+            padding: 14px 16px;
+
+            border-left: 4px solid #1a73e8;
+
+            background: #f8f9fa;
+
+            margin-bottom: 10px;
+
+            border-radius: 0 7px 7px 0;
+        }
+
+
+        .segment-meta {
+
+            font-size: 12px;
+
+            color: #5f6368;
+
+            margin-bottom: 5px;
+        }
+
+
+        .segment-speaker {
+
+            font-weight: 700;
+
+            margin-bottom: 5px;
+
+            color: #174ea6;
+        }
+
+
+        .segment-text {
+
+            font-size: 15px;
+
+            line-height: 1.5;
+        }
+
+
+        .export-buttons {
+
+            display: flex;
+
+            flex-wrap: wrap;
+
+            gap: 10px;
+
+            margin-top: 20px;
+        }
+
+
+        @media (
+            max-width: 700px
+        ) {
+
+            .container {
+                width:
+                    calc(
+                        100% - 20px
+                    );
+
+                margin: 20px auto;
+            }
+
+
+            .card {
+                padding: 20px;
+            }
+
+
+            .options-grid {
+                grid-template-columns: 1fr;
+            }
+
+
+            .header h1 {
+                font-size: 26px;
+            }
+        }
+
+    </style>
 
 </head>
+
 
 <body>
 
 <div class="container">
 
-    <header>
 
-        <h1>Transcripción de audio</h1>
+    <!-- =====================================================
+         Header
+         ================================================== -->
+
+    <div class="header">
+
+        <h1>
+            Transcripción de audio
+        </h1>
 
         <p>
             TranscriptionSuite
         </p>
 
-    </header>
+    </div>
 
 
-    <section class="card">
+    <!-- =====================================================
+         Form
+         ================================================== -->
 
-        <form id="transcriptionForm">
+    <div class="card">
+
+        <form
+            id="transcriptionForm"
+        >
+
 
             <div class="form-group">
 
                 <label for="file">
-                    Archivo de audio/video
+                    Archivo de audio o video
                 </label>
 
                 <input
@@ -50,10 +505,7 @@
                     name="file"
                     accept="
                         audio/*,
-                        video/mp4,
-                        video/webm,
-                        video/quicktime,
-                        video/x-matroska
+                        video/*
                     "
                     required
                 >
@@ -66,97 +518,266 @@
             </div>
 
 
-            <div class="form-group">
+            <div class="options-grid">
 
-                <label for="language">
-                    Idioma
-                </label>
 
-                <select
-                    id="language"
-                    name="language"
-                >
+                <!-- Language -->
 
-                    <option value="">
-                        Automático
-                    </option>
+                <div class="form-group">
 
-                    <option value="es">
-                        Español
-                    </option>
+                    <label for="language">
+                        Idioma
+                    </label>
 
-                    <option value="en">
-                        Inglés
-                    </option>
+                    <select
+                        id="language"
+                        name="language"
+                    >
 
-                    <option value="pt">
-                        Portugués
-                    </option>
+                        <option value="">
+                            Automático
+                        </option>
 
-                    <option value="fr">
-                        Francés
-                    </option>
+                        <option value="es">
+                            Español
+                        </option>
 
-                    <option value="de">
-                        Alemán
-                    </option>
+                        <option value="en">
+                            Inglés
+                        </option>
 
-                    <option value="it">
-                        Italiano
-                    </option>
+                        <option value="pt">
+                            Portugués
+                        </option>
 
-                </select>
+                        <option value="fr">
+                            Francés
+                        </option>
+
+                        <option value="de">
+                            Alemán
+                        </option>
+
+                        <option value="it">
+                            Italiano
+                        </option>
+
+                    </select>
+
+                </div>
+
+
+                <!-- Speakers -->
+
+                <div class="form-group">
+
+                    <label for="expectedSpeakers">
+                        Cantidad de hablantes
+                    </label>
+
+                    <select
+                        id="expectedSpeakers"
+                        name="expected_speakers"
+                    >
+
+                        <option value="">
+                            Automático
+                        </option>
+
+                        <option value="1">
+                            1
+                        </option>
+
+                        <option value="2">
+                            2
+                        </option>
+
+                        <option value="3">
+                            3
+                        </option>
+
+                        <option value="4">
+                            4
+                        </option>
+
+                        <option value="5">
+                            5
+                        </option>
+
+                        <option value="6">
+                            6
+                        </option>
+
+                        <option value="7">
+                            7
+                        </option>
+
+                        <option value="8">
+                            8
+                        </option>
+
+                        <option value="9">
+                            9
+                        </option>
+
+                        <option value="10">
+                            10
+                        </option>
+
+                    </select>
+
+                    <div class="help">
+                        Si conocés el número exacto,
+                        indicarlo puede mejorar la atribución.
+                    </div>
+
+                </div>
+
 
             </div>
 
 
-            <div class="checkbox-group">
+            <!-- =================================================
+                 Diarization
+                 ============================================== -->
 
-                <label>
+            <div class="form-group">
+
+
+                <div class="checkbox-row">
 
                     <input
                         type="checkbox"
                         id="diarization"
+                        name="diarization"
+                        checked
                     >
 
-                    Identificar hablantes
-                    (diarización)
-
-                </label>
-
-
-                <label>
-
-                    <input
-                        type="checkbox"
-                        id="wordTimestamps"
+                    <label
+                        for="diarization"
                     >
+                        Identificar hablantes
+                    </label>
 
-                    Marcas de tiempo por palabra
+                </div>
 
-                </label>
+
+                <div class="options-grid">
+
+
+                    <div>
+
+                        <label
+                            for="diarizationEngine"
+                        >
+                            Motor de diarización
+                        </label>
+
+                        <select
+                            id="diarizationEngine"
+                            name="diarization_engine"
+                        >
+
+                            <option value="">
+                                Predeterminado
+                            </option>
+
+                            <option value="pyannote">
+                                Pyannote
+                            </option>
+
+                        </select>
+
+                    </div>
+
+
+                    <div>
+
+                        <label
+                            for="parallelDiarization"
+                        >
+                            Diarización paralela
+                        </label>
+
+                        <select
+                            id="parallelDiarization"
+                            name="parallel_diarization"
+                        >
+
+                            <option value="">
+                                Predeterminado
+                            </option>
+
+                            <option value="true">
+                                Sí
+                            </option>
+
+                            <option value="false">
+                                No
+                            </option>
+
+                        </select>
+
+                    </div>
+
+
+                </div>
 
             </div>
 
 
+            <!-- =================================================
+                 Word timestamps
+                 ============================================== -->
+
+            <div class="form-group">
+
+                <div class="checkbox-row">
+
+                    <input
+                        type="checkbox"
+                        id="wordTimestamps"
+                        name="word_timestamps"
+                        checked
+                    >
+
+                    <label
+                        for="wordTimestamps"
+                    >
+                        Timestamps por palabra
+                    </label>
+
+                </div>
+
+            </div>
+
+
+            <!-- =================================================
+                 Submit
+                 ============================================== -->
+
             <button
                 type="submit"
                 id="startButton"
+                class="button"
             >
                 Iniciar transcripción
             </button>
 
+
         </form>
 
-    </section>
+    </div>
 
 
-    <section
+    <!-- =====================================================
+         Progress
+         ================================================== -->
+
+    <div
         id="progressSection"
         class="card hidden"
     >
-
-        <h2>Procesamiento</h2>
 
         <div
             id="statusText"
@@ -164,6 +785,7 @@
         >
             Preparando...
         </div>
+
 
         <div class="progress-container">
 
@@ -174,85 +796,130 @@
 
         </div>
 
+
         <div
             id="jobInfo"
             class="job-info"
         ></div>
 
-    </section>
+    </div>
 
 
-    <section
+    <!-- =====================================================
+         Error
+         ================================================== -->
+
+    <div
+        id="errorSection"
+        class="card hidden"
+    >
+
+        <div
+            id="errorText"
+            class="error"
+        ></div>
+
+    </div>
+
+
+    <!-- =====================================================
+         Result
+         ================================================== -->
+
+    <div
         id="resultSection"
         class="card hidden"
     >
 
-        <div class="result-header">
+        <h2>
+            Resultado
+        </h2>
 
-            <h2>Transcripción</h2>
 
-            <div class="export-buttons">
+        <!-- Speaker information -->
 
-                <button
-                    type="button"
-                    onclick="downloadResult('txt')"
-                >
-                    TXT
-                </button>
+        <div
+            id="speakerInfo"
+            class="speaker-info"
+        ></div>
 
-                <button
-                    type="button"
-                    onclick="downloadResult('srt')"
-                >
-                    SRT
-                </button>
 
-                <button
-                    type="button"
-                    onclick="downloadResult('vtt')"
-                >
-                    VTT
-                </button>
+        <!-- Full text -->
 
-            </div>
+        <div class="form-group">
+
+            <label for="transcriptionText">
+                Transcripción
+            </label>
+
+            <textarea
+                id="transcriptionText"
+                spellcheck="false"
+            ></textarea>
 
         </div>
 
 
-        <textarea
-            id="transcriptionText"
-            spellcheck="false"
-        ></textarea>
+        <!-- Diarized segments -->
 
-    </section>
+        <div class="segments">
 
+            <h3>
+                Segmentos y hablantes
+            </h3>
 
-    <section
-        id="errorSection"
-        class="card error-card hidden"
-    >
+            <div
+                id="segmentsContainer"
+            ></div>
 
-        <h2>Error</h2>
-
-        <div id="errorText"></div>
-
-    </section>
+        </div>
 
 
-    <footer>
+        <!-- Export -->
 
-        <span>
-            TranscriptionSuite Web Interface
-        </span>
+        <div class="export-buttons">
 
-    </footer>
+            <button
+                type="button"
+                class="button secondary"
+                onclick="downloadResult('txt')"
+            >
+                Descargar TXT
+            </button>
+
+
+            <button
+                type="button"
+                class="button secondary"
+                onclick="downloadResult('srt')"
+            >
+                Descargar SRT
+            </button>
+
+
+            <button
+                type="button"
+                class="button secondary"
+                onclick="downloadResult('vtt')"
+            >
+                Descargar VTT
+            </button>
+
+        </div>
+
+    </div>
+
 
 </div>
 
 
 <script
-    src="{{ url_for('static', filename='app.js') }}"
+    src="{{ url_for(
+        'static',
+        filename='app.js'
+    ) }}"
 ></script>
+
 
 </body>
 

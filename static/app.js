@@ -8,6 +8,7 @@
 let currentJobId = null;
 let currentFilename = "transcription";
 let currentSegments = [];
+let currentSpeakers = [];
 
 let pollingTimer = null;
 
@@ -17,51 +18,104 @@ let pollingTimer = null;
 // ============================================================
 
 const form =
-    document.getElementById("transcriptionForm");
+    document.getElementById(
+        "transcriptionForm"
+    );
 
 const fileInput =
-    document.getElementById("file");
+    document.getElementById(
+        "file"
+    );
 
 const fileInfo =
-    document.getElementById("fileInfo");
+    document.getElementById(
+        "fileInfo"
+    );
 
 const startButton =
-    document.getElementById("startButton");
+    document.getElementById(
+        "startButton"
+    );
 
 const language =
-    document.getElementById("language");
+    document.getElementById(
+        "language"
+    );
 
 const diarization =
-    document.getElementById("diarization");
+    document.getElementById(
+        "diarization"
+    );
+
+const expectedSpeakers =
+    document.getElementById(
+        "expectedSpeakers"
+    );
+
+const diarizationEngine =
+    document.getElementById(
+        "diarizationEngine"
+    );
+
+const parallelDiarization =
+    document.getElementById(
+        "parallelDiarization"
+    );
 
 const wordTimestamps =
-    document.getElementById("wordTimestamps");
+    document.getElementById(
+        "wordTimestamps"
+    );
 
 const progressSection =
-    document.getElementById("progressSection");
+    document.getElementById(
+        "progressSection"
+    );
 
 const resultSection =
-    document.getElementById("resultSection");
+    document.getElementById(
+        "resultSection"
+    );
 
 const errorSection =
-    document.getElementById("errorSection");
+    document.getElementById(
+        "errorSection"
+    );
 
 const statusText =
-    document.getElementById("statusText");
+    document.getElementById(
+        "statusText"
+    );
 
 const progressBar =
-    document.getElementById("progressBar");
+    document.getElementById(
+        "progressBar"
+    );
 
 const jobInfo =
-    document.getElementById("jobInfo");
+    document.getElementById(
+        "jobInfo"
+    );
 
 const transcriptionText =
     document.getElementById(
         "transcriptionText"
     );
 
+const speakerInfo =
+    document.getElementById(
+        "speakerInfo"
+    );
+
+const segmentsContainer =
+    document.getElementById(
+        "segmentsContainer"
+    );
+
 const errorText =
-    document.getElementById("errorText");
+    document.getElementById(
+        "errorText"
+    );
 
 
 // ============================================================
@@ -69,12 +123,22 @@ const errorText =
 // ============================================================
 
 function show(element) {
-    element.classList.remove("hidden");
+
+    if (element) {
+        element.classList.remove(
+            "hidden"
+        );
+    }
 }
 
 
 function hide(element) {
-    element.classList.add("hidden");
+
+    if (element) {
+        element.classList.add(
+            "hidden"
+        );
+    }
 }
 
 
@@ -102,7 +166,10 @@ function formatBytes(bytes) {
         parseFloat(
             (
                 bytes /
-                Math.pow(1024, index)
+                Math.pow(
+                    1024,
+                    index
+                )
             ).toFixed(2)
         )
         + " "
@@ -122,35 +189,148 @@ function setProgress(percent) {
             )
         );
 
-    progressBar.style.width =
-        percent + "%";
+    if (progressBar) {
+
+        progressBar.style.width =
+            percent + "%";
+    }
 }
+
+
+function escapeHtml(value) {
+
+    const div =
+        document.createElement(
+            "div"
+        );
+
+    div.textContent =
+        value == null
+            ? ""
+            : String(value);
+
+    return div.innerHTML;
+}
+
+
+function formatTime(seconds) {
+
+    let total =
+        Number(seconds);
+
+    if (
+        !Number.isFinite(total)
+        || total < 0
+    ) {
+        total = 0;
+    }
+
+    const hours =
+        Math.floor(
+            total / 3600
+        );
+
+    const minutes =
+        Math.floor(
+            (total % 3600) / 60
+        );
+
+    const secs =
+        Math.floor(
+            total % 60
+        );
+
+    const milliseconds =
+        Math.floor(
+            (total % 1) * 1000
+        );
+
+    return (
+        String(hours).padStart(2, "0")
+        + ":"
+        + String(minutes).padStart(2, "0")
+        + ":"
+        + String(secs).padStart(2, "0")
+        + "."
+        + String(milliseconds).padStart(3, "0")
+    );
+}
+
+
+// ============================================================
+// Diarization controls
+// ============================================================
+
+function updateDiarizationControls() {
+
+    const enabled =
+        diarization &&
+        diarization.checked;
+
+
+    if (expectedSpeakers) {
+
+        expectedSpeakers.disabled =
+            !enabled;
+    }
+
+
+    if (diarizationEngine) {
+
+        diarizationEngine.disabled =
+            !enabled;
+    }
+
+
+    if (parallelDiarization) {
+
+        parallelDiarization.disabled =
+            !enabled;
+    }
+}
+
+
+if (diarization) {
+
+    diarization.addEventListener(
+        "change",
+        updateDiarizationControls
+    );
+}
+
+
+updateDiarizationControls();
 
 
 // ============================================================
 // File selection
 // ============================================================
 
-fileInput.addEventListener(
-    "change",
-    function () {
+if (fileInput) {
 
-        const file =
-            fileInput.files[0];
+    fileInput.addEventListener(
+        "change",
+        function () {
 
-        if (!file) {
+            const file =
+                fileInput.files[0];
+
+
+            if (!file) {
+
+                fileInfo.textContent =
+                    "";
+
+                return;
+            }
+
 
             fileInfo.textContent =
-                "";
-
-            return;
+                `${file.name} — `
+                + `${formatBytes(file.size)}`;
         }
-
-        fileInfo.textContent =
-            `${file.name} — ${formatBytes(file.size)}`;
-
-    }
-);
+    );
+}
 
 
 // ============================================================
@@ -163,11 +343,14 @@ form.addEventListener(
 
         event.preventDefault();
 
+
         hide(errorSection);
         hide(resultSection);
 
+
         const file =
             fileInput.files[0];
+
 
         if (!file) {
 
@@ -178,47 +361,111 @@ form.addEventListener(
             return;
         }
 
+
         currentFilename =
             file.name.replace(
                 /\.[^/.]+$/,
                 ""
             );
 
+
+        currentSegments = [];
+        currentSpeakers = [];
+
+
         startButton.disabled =
             true;
+
 
         show(progressSection);
 
         setProgress(5);
 
+
         statusText.textContent =
             "Subiendo archivo...";
+
 
         jobInfo.textContent =
             "";
 
+
         const formData =
             new FormData();
+
 
         formData.append(
             "file",
             file
         );
 
+
         formData.append(
             "language",
             language.value
         );
 
-        if (diarization.checked) {
+
+        // ----------------------------------------------------
+        // Diarization
+        // ----------------------------------------------------
+
+        if (
+            diarization &&
+            diarization.checked
+        ) {
 
             formData.append(
                 "diarization",
                 "true"
             );
+
+
+            if (
+                expectedSpeakers &&
+                expectedSpeakers.value
+            ) {
+
+                formData.append(
+                    "expected_speakers",
+                    expectedSpeakers.value
+                );
+            }
+
+
+            if (
+                diarizationEngine &&
+                diarizationEngine.value
+            ) {
+
+                formData.append(
+                    "diarization_engine",
+                    diarizationEngine.value
+                );
+            }
+
+
+            if (
+                parallelDiarization
+                && parallelDiarization.value
+            ) {
+
+                formData.append(
+                    "parallel_diarization",
+                    parallelDiarization.value
+                );
+            }
         }
 
-        if (wordTimestamps.checked) {
+
+        // ----------------------------------------------------
+        // Word timestamps
+        // ----------------------------------------------------
+
+        if (
+            wordTimestamps &&
+            wordTimestamps.checked
+        ) {
 
             formData.append(
                 "word_timestamps",
@@ -238,32 +485,41 @@ form.addEventListener(
                     }
                 );
 
+
             const payload =
                 await response.json();
+
 
             if (!response.ok) {
 
                 throw new Error(
-                    payload.error ||
-                    "No se pudo iniciar la transcripción."
+                    payload.error
+                    || payload.details
+                    || "No se pudo iniciar la transcripción."
                 );
             }
 
+
             currentJobId =
                 payload.job_id;
+
 
             jobInfo.textContent =
                 "Trabajo: "
                 + currentJobId;
 
+
             setProgress(10);
+
 
             statusText.textContent =
                 "Archivo recibido. Procesando...";
 
-            pollJob();
 
+            pollJob();
         }
+
+
         catch (error) {
 
             showError(
@@ -271,9 +527,7 @@ form.addEventListener(
             );
 
             resetButton();
-
         }
-
     }
 );
 
@@ -291,8 +545,8 @@ function pollJob() {
         );
     }
 
-    checkJob();
 
+    checkJob();
 }
 
 
@@ -302,6 +556,7 @@ async function checkJob() {
         return;
     }
 
+
     try {
 
         const response =
@@ -309,14 +564,16 @@ async function checkJob() {
                 `/api/job/${encodeURIComponent(currentJobId)}`
             );
 
+
         const payload =
             await response.json();
+
 
         if (!response.ok) {
 
             throw new Error(
-                payload.error ||
-                "Error consultando el trabajo."
+                payload.error
+                || "Error consultando el trabajo."
             );
         }
 
@@ -331,21 +588,17 @@ async function checkJob() {
         ) {
 
             statusText.textContent =
-                "Transcribiendo...";
+                diarization &&
+                diarization.checked
+                    ? "Transcribiendo y detectando hablantes..."
+                    : "Transcribiendo...";
 
-            /*
-             * The import endpoint currently exposes the
-             * completion state through /result/{job_id}.
-             *
-             * Until TranscriptionSuite exposes a numeric
-             * percentage through this endpoint, use an
-             * indeterminate-looking progression.
-             */
 
             const current =
                 parseFloat(
                     progressBar.style.width
                 ) || 10;
+
 
             const next =
                 Math.min(
@@ -353,13 +606,18 @@ async function checkJob() {
                     90
                 );
 
-            setProgress(next);
+
+            setProgress(
+                next
+            );
+
 
             pollingTimer =
                 setTimeout(
                     checkJob,
                     2000
                 );
+
 
             return;
         }
@@ -377,6 +635,7 @@ async function checkJob() {
             let message =
                 "La transcripción falló.";
 
+
             if (
                 payload.result &&
                 payload.result.error
@@ -386,7 +645,11 @@ async function checkJob() {
                     payload.result.error;
             }
 
-            showError(message);
+
+            showError(
+                message
+            );
+
 
             resetButton();
 
@@ -403,43 +666,307 @@ async function checkJob() {
             "completed"
         ) {
 
-            setProgress(100);
+            setProgress(
+                100
+            );
+
 
             statusText.textContent =
                 "Transcripción completada.";
 
+
             transcriptionText.value =
                 payload.text || "";
 
-            currentSegments =
-                payload.segments || [];
 
-            show(resultSection);
+            currentSegments =
+                Array.isArray(
+                    payload.segments
+                )
+                    ? payload.segments
+                    : [];
+
+
+            currentSpeakers =
+                Array.isArray(
+                    payload.speakers
+                )
+                    ? payload.speakers
+                    : [];
+
+
+            renderSpeakerInfo(
+                payload
+            );
+
+
+            renderSegments(
+                currentSegments
+            );
+
+
+            show(
+                resultSection
+            );
+
 
             resetButton();
+
 
             return;
         }
 
 
-        // ----------------------------------------------------
-        // Unknown status
-        // ----------------------------------------------------
-
         throw new Error(
             "Estado desconocido devuelto por el servidor."
         );
-
     }
+
+
     catch (error) {
 
         showError(
             error.message
         );
 
-        resetButton();
 
+        resetButton();
     }
+}
+
+
+// ============================================================
+// Speaker information
+// ============================================================
+
+function renderSpeakerInfo(payload) {
+
+    if (!speakerInfo) {
+        return;
+    }
+
+
+    speakerInfo.innerHTML =
+        "";
+
+
+    const speakers =
+        Array.isArray(
+            payload.speakers
+        )
+            ? payload.speakers
+            : [];
+
+
+    const count =
+        Number(
+            payload.num_speakers || 0
+        );
+
+
+    if (
+        speakers.length === 0
+        && count === 0
+    ) {
+
+        speakerInfo.innerHTML =
+            "<strong>Hablantes:</strong> "
+            + "No se detectaron etiquetas de hablante.";
+
+        return;
+    }
+
+
+    let html =
+        "<strong>Hablantes detectados:</strong> "
+        + escapeHtml(
+            count || speakers.length
+        );
+
+
+    if (speakers.length > 0) {
+
+        html +=
+            '<div class="speaker-list">';
+
+
+        for (
+            const speaker
+            of speakers
+        ) {
+
+            html +=
+                '<span class="speaker-badge">'
+                + escapeHtml(
+                    speaker
+                )
+                + "</span>";
+        }
+
+
+        html +=
+            "</div>";
+    }
+
+
+    speakerInfo.innerHTML =
+        html;
+}
+
+
+// ============================================================
+// Render diarized transcript
+// ============================================================
+
+function renderSegments(segments) {
+
+    if (!segmentsContainer) {
+        return;
+    }
+
+
+    segmentsContainer.innerHTML =
+        "";
+
+
+    if (
+        !Array.isArray(segments)
+        || segments.length === 0
+    ) {
+
+        return;
+    }
+
+
+    const hasSpeakers =
+        segments.some(
+            segment =>
+                getSpeaker(
+                    segment
+                ) !== null
+        );
+
+
+    if (!hasSpeakers) {
+
+        return;
+    }
+
+
+    for (
+        const segment
+        of segments
+    ) {
+
+        if (
+            !segment
+            || typeof segment !==
+                "object"
+        ) {
+
+            continue;
+        }
+
+
+        const text =
+            (
+                segment.text
+                || segment.transcript
+                || ""
+            ).trim();
+
+
+        if (!text) {
+            continue;
+        }
+
+
+        const speaker =
+            getSpeaker(
+                segment
+            );
+
+
+        const start =
+            formatTime(
+                segment.start
+            );
+
+
+        const end =
+            formatTime(
+                segment.end
+            );
+
+
+        const row =
+            document.createElement(
+                "div"
+            );
+
+
+        row.className =
+            "transcript-segment";
+
+
+        row.innerHTML =
+            '<div class="segment-meta">'
+            + `<span>${escapeHtml(start)}</span>`
+            + " — "
+            + `<span>${escapeHtml(end)}</span>`
+            + "</div>"
+            + (
+                speaker
+                    ? `<div class="segment-speaker">${escapeHtml(speaker)}</div>`
+                    : ""
+            )
+            + `<div class="segment-text">${escapeHtml(text)}</div>`;
+
+
+        segmentsContainer.appendChild(
+            row
+        );
+    }
+}
+
+
+function getSpeaker(segment) {
+
+    if (
+        !segment
+        || typeof segment !==
+            "object"
+    ) {
+
+        return null;
+    }
+
+
+    const keys = [
+        "speaker",
+        "speaker_id",
+        "speaker_label"
+    ];
+
+
+    for (
+        const key
+        of keys
+    ) {
+
+        if (
+            typeof segment[key]
+            === "string"
+            &&
+            segment[key].trim()
+        ) {
+
+            return segment[key].trim();
+        }
+    }
+
+
+    return null;
 }
 
 
@@ -447,12 +974,18 @@ async function checkJob() {
 // Export
 // ============================================================
 
-async function downloadResult(format) {
+async function downloadResult(
+    format
+) {
 
     const text =
         transcriptionText.value;
 
-    if (!text) {
+
+    if (
+        !text
+        && currentSegments.length === 0
+    ) {
 
         showError(
             "No hay ninguna transcripción."
@@ -461,6 +994,7 @@ async function downloadResult(format) {
         return;
     }
 
+
     try {
 
         const response =
@@ -468,72 +1002,98 @@ async function downloadResult(format) {
                 "/api/export",
                 {
                     method: "POST",
+
                     headers: {
                         "Content-Type":
                             "application/json"
                     },
-                    body: JSON.stringify(
-                        {
-                            format: format,
-                            text: text,
-                            segments:
-                                currentSegments,
-                            filename:
-                                currentFilename
-                        }
-                    )
+
+                    body:
+                        JSON.stringify(
+                            {
+                                format:
+                                    format,
+
+                                text:
+                                    text,
+
+                                segments:
+                                    currentSegments,
+
+                                filename:
+                                    currentFilename,
+
+                                include_speaker:
+                                    true
+                            }
+                        )
                 }
             );
+
 
         if (!response.ok) {
 
             const payload =
-                await response.json()
+                await response
+                    .json()
                     .catch(
                         () => ({})
                     );
 
+
             throw new Error(
-                payload.error ||
-                "No se pudo generar el archivo."
+                payload.error
+                || "No se pudo generar el archivo."
             );
         }
 
+
         const blob =
             await response.blob();
+
 
         const url =
             window.URL.createObjectURL(
                 blob
             );
 
-        const link =
-            document.createElement("a");
 
-        link.href = url;
+        const link =
+            document.createElement(
+                "a"
+            );
+
+
+        link.href =
+            url;
+
 
         link.download =
             `${currentFilename}.${format}`;
+
 
         document.body.appendChild(
             link
         );
 
+
         link.click();
 
+
         link.remove();
+
 
         window.URL.revokeObjectURL(
             url
         );
-
     }
+
+
     catch (error) {
 
         showError(
             error.message
         );
-
     }
 }
 
@@ -544,10 +1104,16 @@ async function downloadResult(format) {
 
 function showError(message) {
 
-    errorText.textContent =
-        message;
+    if (errorText) {
 
-    show(errorSection);
+        errorText.textContent =
+            message;
+    }
+
+
+    show(
+        errorSection
+    );
 }
 
 
@@ -557,8 +1123,11 @@ function showError(message) {
 
 function resetButton() {
 
-    startButton.disabled =
-        false;
+    if (startButton) {
+
+        startButton.disabled =
+            false;
+    }
 }
 
 
@@ -575,24 +1144,27 @@ async function checkHealth() {
                 "/api/health"
             );
 
+
         const payload =
             await response.json();
+
 
         if (!payload.ok) {
 
             console.warn(
-                "TranscriptionSuite no responde."
+                "TranscriptionSuite no responde.",
+                payload
             );
         }
-
     }
+
+
     catch (error) {
 
         console.warn(
             "Health check failed:",
             error
         );
-
     }
 }
 
